@@ -23,11 +23,36 @@ const API='https://commons.wikimedia.org/w/api.php?',$=id=>document.getElementBy
 const canvas=$('c'),g=canvas.getContext('2d'),B=8,FIRST=Date.UTC(2004,8,7);
 let N=151880290,side=Math.ceil(Math.sqrt(N)),W,H,s,ox,oy,min,active=0,timer;
 const blocks=new Map();
+// Door wala view: asli files ki chhoti images ka mosaic
+const T=32,PX=16,mosaic=document.createElement('canvas');
+mosaic.width=mosaic.height=T*PX;
+const mg=mosaic.getContext('2d');
+async function buildMosaic(){
+  for(let row=0;row<T;row++){
+    const start=new Date(FIRST+(row+.5)/T*(Date.now()-864e5-FIRST)).toISOString();
+    try{
+      const d=await api({generator:'allimages',gaisort:'timestamp',gaidir:'ascending',gaistart:start,gailimit:T,prop:'imageinfo',iiprop:'url',iiurlwidth:'40'});
+      (d.query?.pages||[]).forEach((p,col)=>{
+        const url=p.imageinfo?.[0].thumburl;if(!url)return;
+        const i=new Image();
+        i.onload=()=>{
+          const m=Math.min(i.naturalWidth,i.naturalHeight);
+          mg.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,col*PX,row*PX,PX,PX);
+          redraw();
+        };
+        i.src=url;
+      });
+    }catch(e){}
+    await new Promise(done=>setTimeout(done,300));
+  }
+}
+let frame=0;
+const redraw=()=>{frame=frame||requestAnimationFrame(()=>{frame=0;draw();});};
 const api=p=>fetch(API+new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...p})).then(r=>{if(!r.ok)throw 1;return r.json();});
 
 function fit(){
   W=canvas.width=innerWidth;H=canvas.height=innerHeight;
-  min=Math.min(W,H-80)*.95/side;
+  min=Math.min(W,H-80)*.8/side;
   s=min;ox=(W-side*s)/2;oy=(H-side*s)/2+30;
   draw();
 }
@@ -35,7 +60,8 @@ function draw(){
   g.clearRect(0,0,W,H);
   g.fillStyle='#00707a';
   g.fillRect(ox,oy,side*s,side*s);
-  $('bar').textContent=`${N.toLocaleString('en-IN')} files, ${side} × ${side} ka square. ${s<24?'Files dekhne ke liye aur zoom karein.':'Kisi square par click karein.'}`;
+  if(s<24)g.drawImage(mosaic,ox,oy,side*s,side*s);
+  $('bar').textContent=`${N.toLocaleString('en-IN')} files, ${side} × ${side} ka square. ${s<24?'Saaf dekhne ke liye tap ya zoom karein.':'Kisi square par click karein.'}`;
   if(s<24)return;
   const x0=Math.max(0,Math.floor(-ox/s)),x1=Math.min(side,Math.ceil((W-ox)/s));
   const y0=Math.max(0,Math.floor(-oy/s)),y1=Math.min(side,Math.ceil((H-oy)/s));
@@ -54,7 +80,7 @@ function draw(){
     g.strokeRect(px,py,s,s);
   }
   clearTimeout(timer);
-  timer=setTimeout(()=>request(x0,y0,x1,y1),250);
+  timer=setTimeout(()=>request(x0,y0,x1,y1),60);
 }
 const key=(x,y)=>Math.floor(x/B)+','+Math.floor(y/B);
 function cell(x,y){
@@ -64,7 +90,7 @@ function cell(x,y){
 function request(x0,y0,x1,y1){
   for(let by=Math.floor(y0/B);by*B<y1;by++)for(let bx=Math.floor(x0/B);bx*B<x1;bx++){
     const k=bx+','+by;
-    if(active<4&&!blocks.has(k))loadBlock(k,bx,by);
+    if(active<6&&!blocks.has(k))loadBlock(k,bx,by);
   }
 }
 // Cell ka number upload ki tareekh mein badalta hai (andaazan)
@@ -73,10 +99,10 @@ async function loadBlock(k,bx,by){
   const part=Math.min(1,(by*B*side+bx*B)/N);
   const start=new Date(FIRST+part*(Date.now()-864e5-FIRST)).toISOString();
   try{
-    const d=await api({generator:'allimages',gaisort:'timestamp',gaidir:'ascending',gaistart:start,gailimit:B*B,prop:'imageinfo',iiprop:'url|timestamp',iiurlwidth:'250'});
+    const d=await api({generator:'allimages',gaisort:'timestamp',gaidir:'ascending',gaistart:start,gailimit:B*B,prop:'imageinfo',iiprop:'url|timestamp',iiurlwidth:'120'});
     b.files=(d.query?.pages||[]).sort((a,c)=>a.imageinfo[0].timestamp.localeCompare(c.imageinfo[0].timestamp)).map(p=>{
       const info=p.imageinfo[0],f={name:p.title.replace(/^File:/,''),page:info.descriptionurl,thumb:info.thumburl};
-      if(f.thumb){f.img=new Image();f.img.onload=draw;f.img.src=f.thumb;}
+      if(f.thumb){f.img=new Image();f.img.onload=redraw;f.img.src=f.thumb;}
       return f;
     });
     active--;draw();
@@ -107,11 +133,11 @@ canvas.onpointercancel=e=>pts.delete(e.pointerId);
 canvas.onpointerup=e=>{
   pts.delete(e.pointerId);
   if(moved>8||pts.size)return;
-  if(s<24){zoom(s*8,e.clientX,e.clientY);return;}
+  if(s<24){zoom(48,e.clientX,e.clientY);return;}
   const x=Math.floor((e.clientX-ox)/s),y=Math.floor((e.clientY-oy)/s);
   if(x<0||y<0||x>=side||y>=side)return;
   const f=cell(x,y);if(!f)return;
-  $('pic').src=f.thumb||'';$('pic').hidden=!f.thumb;
+  $('pic').src=f.thumb?f.thumb.replace('/120px-','/500px-'):'';$('pic').hidden=!f.thumb;
   $('name').textContent=f.name;$('link').href=f.page;
   $('pop').showModal();
 };
@@ -125,7 +151,7 @@ async function count(){
 }
 addEventListener('resize',fit);
 setInterval(count,864e5);
-fit();count();
+fit();count();buildMosaic();
 </script>
 </body>
 </html>
