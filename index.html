@@ -3,326 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WikiGrid</title>
+<title>WikiSquare</title>
 <style>
-:root{--bg:#f3f5f7;--fg:#14202b;--card:#fff;--line:#cbd3da;--accent:#0b5cad;--size:220px;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#101a24;--fg:#e8eef3;--card:#1a2734;--line:#34475a;--accent:#7bbcff;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Devanagari",sans-serif}
-header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-h1{margin:0 8px 0 0;font:700 1.6rem Georgia,serif}
-form{display:flex;flex:1;min-width:220px;gap:6px}
-input[type=search]{flex:1;min-width:0}
-input,button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 11px}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--accent)}
-#status{margin:10px 14px;font-size:.9rem}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--size),100%),1fr));gap:4px;padding:0 4px;touch-action:pan-y}
-.tile{aspect-ratio:1;overflow:hidden;padding:0;border:0;border-radius:2px;background:var(--line)}
-.tile span{display:block;padding:8px;font-size:.85rem;color:var(--fg);overflow-wrap:anywhere}
-#view video{width:100%;height:100%}
-#view audio{width:90%;margin:auto}
-.tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
-@media(hover:hover){.tile:hover img{transform:scale(1.35)}}
-#more{height:80px;display:grid;place-items:center}
-dialog{width:min(900px,95vw);max-height:92vh;padding:14px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}
-dialog::backdrop{background:rgba(5,12,20,.85)}
-.bar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}
-#view{height:65vh;overflow:hidden;position:relative;display:flex;background:var(--bg)}
-#big{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;cursor:grab;touch-action:none;user-select:none}
-h2{font:700 1.25rem Georgia,serif;overflow-wrap:anywhere}
-p{line-height:1.55;overflow-wrap:anywhere}
-a{color:var(--accent)}
-
-/* Design: neela-hara (peacock) aur genda peela */
-:root{--bg:#eef6f6;--fg:#0d2b33;--card:#fff;--line:#b9d8da;--accent:#00707a;--gold:#ffb627}
-@media(prefers-color-scheme:dark){:root{--bg:#071f26;--fg:#e6f4f4;--card:#0f313a;--line:#24525c;--accent:#58d3d8}}
-body{font-family:"Baloo 2","Noto Sans Devanagari",system-ui,sans-serif}
-header{background:#064a55;border-bottom:4px solid var(--gold);padding:12px 16px;gap:14px}
-h1{color:var(--gold);font:800 1.9rem "Baloo 2",system-ui,sans-serif}
-form{max-width:620px;margin-left:auto;gap:0;background:var(--card);border-radius:999px;padding:4px}
-input[type=search]{border:0;background:transparent;padding-left:16px}
-form button{background:var(--gold);color:#1c1400;border:0;border-radius:999px;padding:7px 22px;font-weight:700}
-#grid{gap:8px;padding:0 10px}
-.tile{border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:zoom-in}
-.tile:hover{outline:3px solid var(--gold)}
-.tile span{height:100%;display:grid;place-content:center;text-align:center;background:var(--accent);color:var(--bg);font-weight:600;padding:10px;overflow:hidden}
-dialog{border-radius:18px;border:0;border-top:5px solid var(--gold);padding:16px}
-dialog::backdrop{background:rgba(3,30,36,.88)}
-#view{border-radius:12px}
-h2{color:var(--accent);font-family:"Baloo 2",system-ui,sans-serif}
-#close,#loadBtn{border-radius:999px;background:var(--accent);color:var(--bg);border:0;padding:7px 18px}
+html,body{margin:0;height:100%;background:#071f26;color:#e6f4f4;font-family:system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#bar{position:fixed;top:8px;left:8px;right:8px;background:#064a55ee;border-bottom:3px solid #ffb627;border-radius:10px;padding:8px 12px;font-size:.9rem;pointer-events:none}
+dialog{width:min(600px,92vw);background:#0f313a;color:#e6f4f4;border:0;border-top:5px solid #ffb627;border-radius:14px;overflow-wrap:anywhere}
+dialog img{max-width:100%;max-height:55vh;display:block;margin:auto}
+a{color:#58d3d8}
+button{background:#ffb627;border:0;border-radius:99px;padding:6px 18px}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap">
 </head>
 <body>
-<header>
-  <h1>WikiGrid</h1>
-  <form id="form">
-    <input type="search" id="q" placeholder="File khojein, jaise Taj Mahal" aria-label="File khojein">
-    <button>Khojein</button>
-  </form>
-</header>
-<div id="status" role="status"></div>
-<main id="grid"></main>
-<div id="more"><button id="loadBtn" hidden>Dobara koshish karein</button></div>
-
-<dialog id="pop">
-  <div class="bar">
-    <button id="close">Band karein</button>
-  </div>
-  <div id="view"></div>
-  <h2 id="title"></h2>
-  <div id="info"></div>
-</dialog>
-
+<canvas id="c"></canvas>
+<div id="bar" role="status">Shuru ho raha hai…</div>
+<dialog id="pop"><form method="dialog"><button>Band karein</button></form><img id="pic" alt=""><h3 id="name"></h3><a id="link" target="_blank" rel="noopener">Commons par jaankari dekhein</a></dialog>
 <script>
-const API='https://commons.wikimedia.org/w/api.php';
-const DAY=24*60*60*1000;
-const $=id=>document.getElementById(id);
-let items=[],query='',cont=null,done=false,busy=false,run=0,current=0,lastLoad=0;
+const API='https://commons.wikimedia.org/w/api.php?',$=id=>document.getElementById(id);
+const canvas=$('c'),g=canvas.getContext('2d'),B=8,FIRST=Date.UTC(2004,8,7);
+let N=151880290,side=Math.ceil(Math.sqrt(N)),W,H,s,ox,oy,min,active=0,timer;
+const blocks=new Map();
+const api=p=>fetch(API+new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...p})).then(r=>{if(!r.ok)throw 1;return r.json();});
 
-async function api(params){
-  const url=API+'?'+new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...params});
-  const res=await fetch(url);
-  if(!res.ok)throw new Error(res.status);
-  const data=await res.json();
-  if(data.error)throw new Error(data.error.info);
-  return data;
+function fit(){
+  W=canvas.width=innerWidth;H=canvas.height=innerHeight;
+  min=Math.min(W,H-80)*.95/side;
+  s=min;ox=(W-side*s)/2;oy=(H-side*s)/2+30;
+  draw();
 }
-
-async function load(){
-  if(busy||done)return;
-  busy=true;
-  const mine=run;
-  $('status').textContent='Files aa rahi hain…';
-  const base={prop:'imageinfo',iiprop:'url|mime|mediatype|timestamp',iiurlwidth:'500'};
-  $('loadBtn').hidden=true;
-  const type='';
-  const params=query||type
-    ?{...base,generator:'search',gsrsearch:[query,type&&'filetype:'+type].filter(Boolean).join(' '),gsrnamespace:'6',gsrlimit:'40',...(query?{}:{gsrsort:'create_timestamp_desc'})}
-    :{...base,generator:'allimages',gaisort:'timestamp',gaidir:'descending',gailimit:'40'};
-  try{
-    const data=await api({...params,...cont});
-    if(mine!==run)return;
-    const pages=data.query?.pages||[];
-    if(query||type)pages.sort((a,b)=>a.index-b.index);
-    else pages.sort((a,b)=>(b.imageinfo?.[0].timestamp||'').localeCompare(a.imageinfo?.[0].timestamp||''));
-    pages.forEach(add);
-    cont=data.continue||null;
-    done=!cont;
-    lastLoad=lastLoad||Date.now();
-    $('status').textContent=items.length
-      ?(query?`“${query}” ke results. `:'Commons par sabse nayi uploads. ')+'Aakhri update: '+new Date(lastLoad).toLocaleString('hi-IN')
-      :'Koi file nahi mili. Angrezi mein ya doosre shabd se khojein.';
-  }catch(e){
-    if(mine===run)$('loadBtn').hidden=false;
-    if(mine===run)$('status').textContent='Files load nahi hui. Internet check karke “Dobara koshish karein” dabayein.';
-  }finally{
-    if(mine===run){busy=false;}
+function draw(){
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#00707a';
+  g.fillRect(ox,oy,side*s,side*s);
+  $('bar').textContent=`${N.toLocaleString('en-IN')} files, ${side} × ${side} ka square. ${s<24?'Files dekhne ke liye aur zoom karein.':'Kisi square par click karein.'}`;
+  if(s<24)return;
+  const x0=Math.max(0,Math.floor(-ox/s)),x1=Math.min(side,Math.ceil((W-ox)/s));
+  const y0=Math.max(0,Math.floor(-oy/s)),y1=Math.min(side,Math.ceil((H-oy)/s));
+  g.strokeStyle='#071f26';
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const n=y*side+x,px=ox+x*s,py=oy+y*s;
+    if(n>=N){g.fillStyle='#071f26';g.fillRect(px,py,s,s);continue;}
+    const f=cell(x,y);
+    if(f&&f.img&&f.img.complete&&f.img.naturalWidth){
+      const i=f.img,m=Math.min(i.naturalWidth,i.naturalHeight);
+      g.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,px,py,s,s);
+    }else if(f){
+      g.fillStyle='#e6f4f4';g.font='12px sans-serif';
+      g.fillText(f.name.slice(0,Math.floor(s/8)),px+3,py+s/2);
+    }
+    g.strokeRect(px,py,s,s);
+  }
+  clearTimeout(timer);
+  timer=setTimeout(()=>request(x0,y0,x1,y1),250);
+}
+const key=(x,y)=>Math.floor(x/B)+','+Math.floor(y/B);
+function cell(x,y){
+  const b=blocks.get(key(x,y));
+  return b&&b.files&&b.files[(y%B)*B+x%B];
+}
+function request(x0,y0,x1,y1){
+  for(let by=Math.floor(y0/B);by*B<y1;by++)for(let bx=Math.floor(x0/B);bx*B<x1;bx++){
+    const k=bx+','+by;
+    if(active<4&&!blocks.has(k))loadBlock(k,bx,by);
   }
 }
-
-const ICONS={AUDIO:'🎵',VIDEO:'🎬',OFFICE:'📄','3D':'🧊'};
-function add(page){
-  const info=page.imageinfo?.[0];
-  if(!info||items.some(i=>i.title===page.title))return;
-  const i=items.push({title:page.title,...info})-1;
-  const name=page.title.replace(/^File:/,'');
-  const type=info.mediatype;
-  const b=document.createElement('button');
-  b.className='tile';
-  b.title=name;
-  const label=()=>{
-    const s=document.createElement('span');
-    s.textContent=(ICONS[type]||'📁')+' '+name;
-    return s;
-  };
-  if(info.thumburl&&type!=='AUDIO'){
-    const img=document.createElement('img');
-    img.loading='lazy';
-    img.src=info.thumburl;
-    img.alt=name;
-    img.onerror=()=>img.replaceWith(label());
-    b.append(img);
-  }else b.append(label());
-  b.onclick=()=>show(i);
-  $('grid').append(b);
-}
-
-// Popup ke andar sahi player ya image
-function preview(item,d){
-  const type=item.mediatype;
-  $('view').textContent='';
-  if(type==='AUDIO'||type==='VIDEO'){
-    if(!d)return;
-    const player=document.createElement(type.toLowerCase());
-    player.controls=true;
-    player.preload='metadata';
-    if(type==='VIDEO'){player.playsInline=true;if(item.thumburl)player.poster=item.thumburl;}
-    // Chhoti transcoded copies pehle, taaki har browser chala sake
-    const list=(d.derivatives||[]).slice().sort((a,b)=>Math.abs((a.height||0)-480)-Math.abs((b.height||0)-480));
-    [...list,{src:item.url}].forEach(f=>{
-      const src=document.createElement('source');
-      src.src=f.src;
-      if(f.type)src.type=f.type;
-      player.append(src);
+// Cell ka number upload ki tareekh mein badalta hai (andaazan)
+async function loadBlock(k,bx,by){
+  const b={};blocks.set(k,b);active++;
+  const part=Math.min(1,(by*B*side+bx*B)/N);
+  const start=new Date(FIRST+part*(Date.now()-864e5-FIRST)).toISOString();
+  try{
+    const d=await api({generator:'allimages',gaisort:'timestamp',gaidir:'ascending',gaistart:start,gailimit:B*B,prop:'imageinfo',iiprop:'url|timestamp',iiurlwidth:'250'});
+    b.files=(d.query?.pages||[]).sort((a,c)=>a.imageinfo[0].timestamp.localeCompare(c.imageinfo[0].timestamp)).map(p=>{
+      const info=p.imageinfo[0],f={name:p.title.replace(/^File:/,''),page:info.descriptionurl,thumb:info.thumburl};
+      if(f.thumb){f.img=new Image();f.img.onload=draw;f.img.src=f.thumb;}
+      return f;
     });
-    $('view').append(player);
-  }else if(item.thumburl){
-    const img=document.createElement('img');
-    img.id='big';
-    img.src=item.thumburl;
-    img.alt=item.title;
-    img.draggable=false;
-    zoomable(img,item);
-    $('view').append(img);
-  }
-}
-
-function reset(q){
-  run++;query=q;items=[];cont=null;done=false;busy=false;lastLoad=0;
-  $('grid').textContent='';
-  scrollTo(0,0);
-  load();
-}
-
-const plain=html=>new DOMParser().parseFromString(html||'','text/html').body.textContent.trim();
-
-function line(label,value){
-  const p=document.createElement('p'),s=document.createElement('strong');
-  s.textContent=label+': ';
-  p.append(s,value);
-  $('info').append(p);
-}
-
-async function show(i){
-  if(!items[i])return;
-  current=i;
-  const item=items[i];
-  preview(item);
-  $('title').textContent=item.title.replace(/^File:/,'');
-  $('info').textContent='Jaankari aa rahi hai…';
-  if(!$('pop').open)$('pop').showModal();
-  try{
-    const data=await api({titles:item.title,prop:'videoinfo',viprop:'extmetadata|user|size|derivatives',viextmetadatalanguage:'hi'});
-    if(current!==i||items[i]!==item)return;
-    const d=data.query.pages[0].videoinfo[0],m=d.extmetadata||{};
-    if(!$('pop').open)return;
-    if(item.mediatype==='AUDIO'||item.mediatype==='VIDEO')preview(item,d);
-    $('info').textContent='';
-    line('Vivaran',plain(m.ImageDescription?.value)||'Uploader ne vivaran nahi diya.');
-    line('Banane wale',plain(m.Artist?.value)||'Pata nahi');
-    line('Licence',plain(m.LicenseShortName?.value)||'Commons page dekhein');
-    line('Upload kiya',`${d.user||'Pata nahi'}, ${new Date(item.timestamp).toLocaleDateString('hi-IN')}`);
-    if(d.width&&d.height)line('Size',`${d.width} × ${d.height} px`);
-    const f=document.createElement('p'),o=document.createElement('a');
-    o.href=item.url;o.target='_blank';o.rel='noopener';o.textContent='Original file kholein';
-    f.append(o);$('info').append(f);
-    const a=document.createElement('a');
-    a.href=item.descriptionurl;a.target='_blank';a.rel='noopener';
-    a.textContent='Wikimedia Commons par poori jaankari';
-    $('info').append(a);
+    active--;draw();
   }catch(e){
-    if(current===i)$('info').textContent='Jaankari load nahi hui. File dobara kholein.';
+    active--;setTimeout(()=>{blocks.delete(k);draw();},5000);
   }
 }
-
-$('form').onsubmit=e=>{e.preventDefault();reset($('q').value.trim());};
-$('close').onclick=()=>$('pop').close();
-$('pop').onclick=e=>{if(e.target===$('pop'))$('pop').close();};
-
-// Grid zoom: do ungliyan, trackpad pinch ya Ctrl + scroll
-let size=220,pinch=0,pinched=0;
-function setSize(v){
-  size=Math.min(Math.max(innerWidth,600),Math.max(40,v));
-  document.documentElement.style.setProperty('--size',size+'px');
+function zoom(z,x,y){
+  z=Math.min(300,Math.max(min,z));
+  ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;draw();
 }
-const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-const grid=$('grid');
-grid.addEventListener('wheel',e=>{
-  if(!e.ctrlKey)return;
-  e.preventDefault();
-  setSize(size*Math.exp(-e.deltaY/200));
-},{passive:false});
-grid.addEventListener('touchmove',e=>{
-  if(e.touches.length!==2)return;
-  e.preventDefault();
-  const d=dist(...e.touches);
-  if(pinch)setSize(size*d/pinch);
-  pinch=d;pinched=Date.now();
-},{passive:false});
-grid.addEventListener('touchend',()=>pinch=0);
-grid.addEventListener('touchcancel',()=>pinch=0);
-// Zoom ke turant baad galti se pop-up na khule
-grid.addEventListener('click',e=>{if(Date.now()-pinched<400)e.stopPropagation();},true);
-
-// Pop-up image zoom: pinch, scroll, double tap aur khiskana
-function zoomable(img,item){
-  let k=1,x=0,y=0,tap=0,full=false;
-  const points=new Map();
-  const draw=()=>img.style.transform=`translate(${x}px,${y}px) scale(${k})`;
-  function zoom(next,cx,cy){
-    next=Math.min(40,Math.max(1,next));
-    x=cx-(cx-x)*next/k;
-    y=cy-(cy-y)*next/k;
-    k=next;
-    if(k===1)x=y=0;
-    draw();
-    // Zyada zoom par original (poori quality) image lao
-    if(k>2&&!full&&/\.(jpe?g|png|gif|webp|svg)$/i.test(item.url)){
-      full=true;
-      const hd=new Image();
-      hd.onload=()=>img.src=item.url;
-      hd.src=item.url;
-    }
-  }
-  const at=e=>{const r=$('view').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
-  img.addEventListener('wheel',e=>{
-    e.preventDefault();
-    zoom(k*Math.exp(-e.deltaY/200),...at(e));
-  },{passive:false});
-  img.addEventListener('dblclick',e=>{if(!matchMedia('(pointer:coarse)').matches)zoom(k>1?1:4,...at(e));});
-  img.addEventListener('pointerdown',e=>{
-    img.setPointerCapture(e.pointerId);
-    points.set(e.pointerId,at(e));
-    if(e.pointerType==='touch'&&points.size===1){
-      if(Date.now()-tap<300)zoom(k>1?1:4,...at(e));
-      tap=Date.now();
-    }else tap=0;
-  });
-  img.addEventListener('pointermove',e=>{
-    const old=points.get(e.pointerId);
-    if(!old)return;
-    const before=[...points.values()];
-    const now=at(e);
-    points.set(e.pointerId,now);
-    const after=[...points.values()];
-    if(after.length===1){
-      if(k>1){x+=now[0]-old[0];y+=now[1]-old[1];draw();}
-    }else{
-      const gap=p=>Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);
-      const mid=p=>[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];
-      const a=mid(before),b=mid(after);
-      x+=b[0]-a[0];y+=b[1]-a[1];
-      zoom(k*gap(after)/(gap(before)||1),...b);
-    }
-  });
-  const up=e=>points.delete(e.pointerId);
-  img.addEventListener('pointerup',up);
-  img.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(s*Math.exp(-e.deltaY/150),e.clientX,e.clientY);},{passive:false});
+const pts=new Map();let moved=0;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);};
+canvas.onpointermove=e=>{
+  const old=pts.get(e.pointerId);if(!old)return;
+  const a=[...pts.values()];
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  const b=[...pts.values()];
+  const mid=p=>p.length>1?[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]:p[0];
+  const gap=p=>Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);
+  const m=mid(a),n=mid(b);
+  moved+=Math.abs(e.clientX-old[0])+Math.abs(e.clientY-old[1]);
+  ox+=n[0]-m[0];oy+=n[1]-m[1];
+  if(b.length>1){moved+=10;zoom(s*gap(b)/(gap(a)||1),...n);}else draw();
+};
+canvas.onpointercancel=e=>pts.delete(e.pointerId);
+canvas.onpointerup=e=>{
+  pts.delete(e.pointerId);
+  if(moved>8||pts.size)return;
+  if(s<24){zoom(s*8,e.clientX,e.clientY);return;}
+  const x=Math.floor((e.clientX-ox)/s),y=Math.floor((e.clientY-oy)/s);
+  if(x<0||y<0||x>=side||y>=side)return;
+  const f=cell(x,y);if(!f)return;
+  $('pic').src=f.thumb||'';$('pic').hidden=!f.thumb;
+  $('name').textContent=f.name;$('link').href=f.page;
+  $('pop').showModal();
+};
+// Commons se taaza file ginti, har 24 ghante mein
+async function count(){
+  try{
+    const d=await api({meta:'siteinfo',siprop:'statistics'});
+    N=d.query.statistics.images;side=Math.ceil(Math.sqrt(N));
+  }catch(e){}
+  blocks.clear();fit();
 }
-
-new IntersectionObserver(e=>{if(e[0].isIntersecting&&items.length)load();},{rootMargin:'600px'}).observe($('more'));
-
-// Har 24 ghante mein apne aap refresh
-function autoUpdate(){
-  if(lastLoad&&Date.now()-lastLoad>=DAY&&!$('pop').open)reset(query);
-}
-setInterval(autoUpdate,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoUpdate();});
-
-load();
+addEventListener('resize',fit);
+setInterval(count,864e5);
+fit();count();
 </script>
 </body>
 </html>
